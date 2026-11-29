@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Car Catalogue</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#17202a;--mut:#5d6773;--line:#dde1e6;--acc:#0b6e69;--on:#fff;--diff:#e7f4f3}
+@media(prefers-color-scheme:dark){:root{--bg:#121518;--card:#1b2025;--ink:#e8ecef;--mut:#9ca7b1;--line:#303840;--acc:#4cc2ba;--on:#08201e;--diff:#173532}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main,header{max-width:900px;margin:auto;padding:14px}
+header{padding-bottom:0}h1{font-size:22px;margin:4px 0}h2{font-size:19px;margin:8px 0}h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--acc);margin:18px 0 4px}
+.mut{color:var(--mut);font-size:13px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.on,button.pri{background:var(--acc);border-color:var(--acc);color:var(--on)}
+button:disabled{opacity:.45;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0}.card dt{color:var(--mut)}.card dd{margin:0;text-align:right}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+table{width:100%;border-collapse:collapse;background:var(--card);table-layout:fixed}
+td,th{border:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+th{font-weight:500;color:var(--mut)}
+tr.sec td{font-weight:700;color:var(--acc)}tr.diff td{background:var(--diff)}
+.scroll{overflow-x:auto}
+.na{color:var(--mut);font-style:italic}
+label.f{display:block;margin:10px 0 2px;color:var(--mut);font-size:13px}
+input[type=text],textarea{width:100%;font:inherit;padding:8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:90px}
+#msg{min-height:1.4em;color:var(--acc);font-size:13px;margin-top:6px}
+button{min-height:44px}
+input[type=text],textarea{font-size:16px;min-height:44px}
+input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
+labeltd,span{overflow-wrap:anywhere}
+.scroll table{border-collapse:separate;border-spacing:0}
+.scroll tr>th:first-child{position:sticky;left:0;background:var(--card);z-index:1;width:110px}
+.scroll tr.sec td>b{position:sticky;left:8px}
+@media(max-width:480px){main,header{padding-left:10px;padding-right:10px}nav{flex-wrap:nowrap}nav button{flex:1;padding:8px 4px;font-size:14px}.grid{grid-template-columns:1fr}table{font-size:14px}td,th{padding:6px}}
+</style>
+</head>
+<body>
+<header>
+<h1>My Car Catalogue</h1>
+<div class="mut">Petrol automatics. Details gathered 29 Nov 2026 from websites and not confirmed by dealers.</div>
+<nav><button id="tabCat">Catalogue</button><button id="tabCmp">Compare</button><button id="tabData">Add / backup</button></nav>
+<div id="msg" role="status"></div>
+</header>
+<main id="app"></main>
+<script>
+// Fields: add a line here to add a new detail for every car.
+const SCHEMA=[
+["Price",[["exPrice","Ex-showroom price"],["onRoad","On-road price, Kochi"]]],
+["Engine & drive",[["engine","Engine"],["power","Power"],["torque","Torque"],["gearbox","Automatic gearbox"],["mileage","Claimed mileage"]]],
+["Size & space",[["size","Length × width × height"],["wheelbase","Wheelbase"],["clearance","Ground clearance"],["boot","Boot space"],["tank","Fuel tank"]]],
+["Safety",[["gncap","Global NCAP"],["bncap","Bharat NCAP"],["otherNcap","Other crash test"],["airbags","Airbags"],["esc","ESC"],["isofix","ISOFIX child-seat mounts"],["hill","Hill hold"],["frontSensor","Front parking sensors"],["rearSensor","Rear parking sensors"],["rearCam","Reversing camera"],["cam360","360° camera"],["adas","ADAS"]]],
+["Comfort",[["seatHeight","Driver seat height adjust"],["ventSeat","Ventilated seats"],["climate","Automatic climate control"],["rearVent","Rear AC vents"],["screen","Touchscreen"],["paddle","Paddle shifters"]]],
+["Ownership",[["warranty","Standard warranty"],["extWarranty","Extended warranty"]]],
+["My notes",[["drive","Test-drive notes"],["notes","Other notes / sources"]]]];
+const KEYS=SCHEMA.flatMap(s=>s[1].map(f=>f[0]));
+
+// Starting data. Values edited in the app are saved separately and override these.
+const DEFAULTS=[
+{id:"taigun-highline-at",name:"Volkswagen Taigun",variant:"Highline 1.0 TSI AT",
+v:{exPrice:"About ₹13.80 lakh (Delhi listing)",onRoad:"₹15.92–16.91 lakh (websites differ)",engine:"999 cc turbo petrol",power:"115 PS",torque:"175–178 Nm",gearbox:"8-speed torque converter",mileage:"About 19.1–19.5 kmpl",
+size:"4221 × 1760 × 1612 mm",wheelbase:"2651 mm",clearance:"188 mm",boot:"385 L",tank:"50 L",
+gncap:"5 stars (2022 test, before facelift)",bncap:"",otherNcap:"",airbags:"6",esc:"Yes",isofix:"Yes",hill:"Yes",frontSensor:"Yes",rearSensor:"Yes",rearCam:"Yes",cam360:"No",adas:"No",
+seatHeight:"Yes",ventSeat:"No",climate:"Yes",rearVent:"Yes",screen:"10.1 inch",paddle:"Yes",warranty:"4 years / 1 lakh km",extWarranty:"Up to 7 years / 1.5 lakh km",drive:"",
+notes:"Sources: Team-BHP facelift review, Brut, ZigWheels, Autocar India, IndiaCarNews, FyndMyCar, CarDekho."}},
+{id:"elevate-v-cvt",name:"Honda Elevate",variant:"V CVT (2026 facelift)",
+v:{exPrice:"₹13.79 lakh onwards (some colours extra)",onRoad:"About ₹16.62 lakh",engine:"1498 cc non-turbo petrol",power:"121 hp",torque:"145 Nm",gearbox:"CVT",mileage:"15.31–16.61 kmpl (model range, not V CVT alone)",
+size:"4312 × 1790 × 1650 mm",wheelbase:"2650 mm",clearance:"220 mm",boot:"458 L",tank:"40 L",
+gncap:"",bncap:"",otherNcap:"Japan NCAP 5 stars (2025; may not apply to the Indian car)",airbags:"6",esc:"Yes",isofix:"Yes",hill:"Yes",frontSensor:"No",rearSensor:"Yes",rearCam:"Yes",cam360:"No",adas:"",
+seatHeight:"Yes",ventSeat:"No",climate:"Yes",rearVent:"Yes",screen:"8 inch",paddle:"Yes",warranty:"3 years / unlimited km",extWarranty:"7-year unlimited-km programme announced",drive:"",
+notes:"Sources: CarDekho V-variant article and Kochi prices, Autocar India, Carlelo, Spinny, V3Cars, Wikipedia."}}];
+
+let saved={},view="cat",current=null,editing=false,picked=DEFAULTS.map(c=>c.id),onlyDiff=false,db=null,armed=null;
+const $=id=>document.getElementById(id);
+function h(tag,props,...kids){const e=document.createElement(tag);Object.assign(e,props||{});kids.flat().forEach(k=>k!=null&&e.append(k));return e}
+function btn(text,fn,cls){return h("button",{type:"button",textContent:text,onclick:fn,className:cls||""})}
+const say=t=>{$("msg").textContent=t};
+function clean(c){if(!c||typeof c.id!=="string"||!/^[a-z0-9-]{1,80}$/.test(c.id))return null;const v={};KEYS.forEach(k=>v[k]=String((c.v||{})[k]??""));return{id:c.id,name:String(c.name||"Unnamed car"),variant:String(c.variant||""),v,deleted:!!c.deleted}}
+function cars(){const m=new Map(DEFAULTS.map(c=>[c.id,c]));Object.values(saved).forEach(c=>m.set(c.id,c));return[...m.values()].filter(c=>!c.deleted)}
+function local(){try{localStorage.setItem("carCatalogue",JSON.stringify(saved));return true}catch(e){return false}}
+async function save(c){saved[c.id]=c;
+ if(db){try{await db.doc("cars/"+c.id).set(c);say("Saved.");return}catch(e){local();say("Couldn't save online. Copy a backup from Add / backup.");return}}
+ say(local()?"Saved in this browser only.":"Not saved. Copy a backup before closing.")}
+
+function value(c,k){const t=c.v[k];const s=h("span",{textContent:t||"Not verified",className:t?"":"na"});return s}
+function toggle(id){picked=picked.includes(id)?picked.filter(x=>x!==id):[...picked,id];render()}
+function go(v){view=v;current=null;editing=false;armed=null;say("");render()}
+
+function catalogue(){return h("div",{className:"grid"},cars().map(c=>h("div",{className:"card"},
+ h("h2",{textContent:c.name}),h("div",{className:"mut",textContent:c.variant}),
+ h("dl",null,[["onRoad","On-road"],["boot","Boot"],["gearbox","Gearbox"],["airbags","Airbags"],["cam360","360° camera"]].flatMap(([k,l])=>[h("dt",{textContent:l}),h("dd",null,value(c,k))])),
+ h("div",{className:"row"},btn("View details",()=>{current=c.id;view="detail";say("");render();scrollTo(0,0)},"pri"),
+  btn(picked.includes(c.id)?"✓ In compare":"Add to compare",()=>toggle(c.id))))))}
+
+function table(head,list){const t=h("table");t.append(h("tr",null,h("th",{textContent:"Detail"}),head));
+ SCHEMA.forEach(([sec,fields])=>{const rows=fields.filter(([k])=>!(onlyDiff&&list.length>1&&new Set(list.map(c=>c.v[k].trim().toLowerCase())).size===1&&list[0].v[k]));
+  if(!rows.length)return;t.append(h("tr",{className:"sec"},h("td",{colSpan:list.length+1},h("b",{textContent:sec}))));
+  rows.forEach(([k,l])=>{const d=list.length>1&&new Set(list.map(c=>c.v[k].trim().toLowerCase())).size>1;
+   t.append(h("tr",{className:d?"diff":""},h("th",{textContent:l}),list.map(c=>h("td",null,value(c,k)))))})});return t}
+
+function detail(){const c=cars().find(x=>x.id===current);if(!c)return catalogue();if(editing)return editor(c);
+ const isDefault=DEFAULTS.some(d=>d.id===c.id);
+ return h("div",null,h("div",{className:"row"},btn("← Back",()=>go("cat")),btn("Edit details",()=>{editing=true;say("");render()},"pri"),
+  isDefault&&saved[c.id]?btn(armed==="reset"?"Tap again to discard my edits":"Reset to original",async()=>{if(armed!=="reset"){armed="reset";return render()}armed=null;
+    try{if(db)await db.doc("cars/"+c.id).delete();delete saved[c.id];local();say("Original restored.")}catch(e){say("Couldn't reset. Try again.")}render()}):null,
+  !isDefault?btn(armed==="del"?"Tap again to delete":"Delete car",async()=>{if(armed!=="del"){armed="del";return render()}await save({...c,deleted:true});picked=picked.filter(x=>x!==c.id);view="cat";armed=null;render()}):null),
+  h("h2",{textContent:c.name+" — "+c.variant}),table([h("th",{textContent:"Value"})],[c]))}
+
+function editor(c){const inputs={};
+ const name=h("input",{type:"text",value:c.name,id:"e-name"}),variant=h("input",{type:"text",value:c.variant,id:"e-variant"});
+ const f=h("div",{className:"card"},h("label",{className:"f",textContent:"Car name",htmlFor:"e-name"}),name,h("label",{className:"f",textContent:"Variant",htmlFor:"e-variant"}),variant);
+ SCHEMA.forEach(([sec,fields])=>{f.append(h("h3",{textContent:sec}));fields.forEach(([k,l])=>{
+  inputs[k]=h(sec==="My notes"?"textarea":"input",{id:"e-"+k,value:c.v[k]});if(sec!=="My notes")inputs[k].type="text";
+  f.append(h("label",{className:"f",textContent:l,htmlFor:"e-"+k}),inputs[k])})});
+ const done=()=>{editing=false;render();scrollTo(0,0)};
+ f.append(h("p",{className:"row"},btn("Save changes",()=>{const v={};KEYS.forEach(k=>v[k]=inputs[k].value.trim());
+  save({id:c.id,name:name.value.trim()||c.name,variant:variant.value.trim(),v,deleted:false});done()},"pri"),btn("Cancel",done)));return f}
+
+function compare(){const all=cars(),list=all.filter(c=>picked.includes(c.id));
+ const chips=h("div",{className:"row"},all.map(c=>btn((picked.includes(c.id)?"✓ ":"")+c.name+" "+c.variant,()=>toggle(c.id),picked.includes(c.id)?"on":"")));
+ if(list.length<2)return h("div",null,chips,h("p",{textContent:"Choose at least two cars to compare."}));
+ const box=h("input",{type:"checkbox",checked:onlyDiff,onchange:()=>{onlyDiff=box.checked;render()}});
+ const t=table(list.map(c=>h("th",null,h("strong",{textContent:c.name}),h("div",{className:"mut",textContent:c.variant}))),list);
+ t.style.minWidth=(110+list.length*115)+"px";
+ return h("div",null,chips,h("p",null,h("label",null,box," Hide identical details")),h("p",{className:"mut",textContent:"Shaded rows differ in wording or value. Shading does not say which car is better."}),h("div",{className:"scroll"},t))}
+
+function dataView(){const n=h("input",{type:"text",id:"n-name",placeholder:"e.g. Skoda Kushaq"}),vr=h("input",{type:"text",id:"n-var",placeholder:"e.g. Signature AT"});
+ const box=h("textarea",{id:"backup",placeholder:"Backup text appears here, or paste a backup to restore"});
+ return h("div",null,h("div",{className:"card"},h("h2",{textContent:"Add a car"}),h("label",{className:"f",textContent:"Car name",htmlFor:"n-name"}),n,h("label",{className:"f",textContent:"Variant",htmlFor:"n-var"}),vr,
+  h("p",null,btn("Add and fill details",()=>{if(!n.value.trim())return say("Enter a car name first.");const c=clean({id:"car-"+Date.now(),name:n.value.trim(),variant:vr.value.trim()});save(c);current=c.id;view="detail";editing=true;render()},"pri"))),
+  h("div",{className:"card",style:"margin-top:12px"},h("h2",{textContent:"Backup"}),box,h("p",{className:"row"},
+  btn("Copy backup",async()=>{box.value=JSON.stringify(cars(),null,1);try{await navigator.clipboard.writeText(box.value);say("Backup copied. Paste it somewhere safe.")}catch(e){box.select();say("Select the text and copy it.")}}),
+  btn("Restore pasted backup",async()=>{let list;try{list=JSON.parse(box.value).map(clean);if(!list.length||list.some(c=>!c))throw 0}catch(e){return say("That isn't a valid backup.")}
+   for(const c of list)await save(c);say("Restored "+list.length+" cars. Cars with matching entries were replaced.")}))))}
+
+function render(){["Cat","Cmp","Data"].forEach(x=>$("tab"+x).className=(view===x.toLowerCase()||(x==="Cat"&&view==="detail"))?"on":"");
+ $("app").replaceChildren(view==="cat"?catalogue():view==="cmp"?compare():view==="data"?dataView():detail())}
+$("tabCat").onclick=()=>go("cat");$("tabCmp").onclick=()=>go("cmp");$("tabData").onclick=()=>go("data");
+try{Object.values(JSON.parse(localStorage.getItem("carCatalogue")||"{}")).map(clean).forEach(c=>c&&(saved[c.id]=c))}catch(e){}
+render();
+(async()=>{try{if(!window.claude)return;const d=await window.claude.use("db");if(!d)return;db=d;
+ d.collection("cars").onSnapshot(s=>{const next={};s.docs.forEach(x=>{const c=clean(x.data());if(c)next[c.id]=c});saved=next;if(!editing&&view!=="data")render()},()=>say("Couldn't load saved edits."))}catch(e){}})();
+</script>
+</body>
+</html>
